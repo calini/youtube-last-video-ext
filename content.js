@@ -128,7 +128,19 @@
         });
 
         wrapper.appendChild(btn);
-        return wrapper;
+
+        const tooltip = document.createElement('tp-yt-paper-tooltip');
+        tooltip.setAttribute('offset', '8');
+        tooltip.setAttribute('role', 'tooltip');
+        tooltip.setAttribute('tabindex', '-1');
+        tooltip.setAttribute('aria-label', 'tooltip');
+        tooltip.setAttribute('for', 'yt-history-shortcut-button');
+        tooltip.textContent = 'Go to your last watched video';
+
+        const fragment = document.createDocumentFragment();
+        fragment.appendChild(wrapper);
+        fragment.appendChild(tooltip);
+        return fragment;
     }
 
     // ─── Injection ─────────────────────────────────────────────────────────────
@@ -139,7 +151,7 @@
         const voiceBtn = document.querySelector('div#voice-search-button');
         if (!voiceBtn) return;
 
-        voiceBtn.insertAdjacentElement('afterend', createHistoryButton());
+        voiceBtn.after(createHistoryButton());
     }
 
     function waitForMasthead() {
