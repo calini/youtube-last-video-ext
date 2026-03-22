@@ -1,13 +1,3 @@
-// ==UserScript==
-// @name         YouTube History - Get Most Recent Non-Short
-// @namespace    http://tampermonkey.net/
-// @version      2.1
-// @description  Gets the most recent non-Short video from YouTube Watch History, with a toolbar button
-// @match        https://www.youtube.com/*
-// @grant        GM_info
-// @run-at       document-idle
-// ==/UserScript==
-
 (function () {
     'use strict';
 

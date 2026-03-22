@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "YouTube History Shortcut",
   "version": "1.0",
+  "description": "One click to jump straight to your last watched YouTube video.",
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",
