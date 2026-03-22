@@ -24,4 +24,4 @@ If this policy changes, the updated version will be committed to this repository
 
 ## Contact
 
-If you have any questions, open an issue at https://github.com/calini/youtube-last-video-button.
+If you have any questions, open an issue at https://github.com/calini/youtube-last-video-ext.
