@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube History Shortcut",
+  "version": "1.0",
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
