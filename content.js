@@ -11,25 +11,34 @@
 (function () {
     'use strict';
 
-    console.log('[History] script loaded');
-
     // ─── Core logic ────────────────────────────────────────────────────────────
 
-    // On /feed/history, videos are yt-lockup-view-model > a[href*="/watch?v="]
-    function getMostRecentNonShort() {
-        const link = document.querySelector('yt-lockup-view-model a[href*="/watch?v="]');
-        if (!link) return null;
-        return { watchUrl: 'https://www.youtube.com' + link.getAttribute('href') };
+    // Fast path: fetch /feed/history and extract first video from ytInitialData
+    async function fetchMostRecentVideo() {
+        const resp = await fetch('/feed/history');
+        const html = await resp.text();
+        const match = html.match(/var ytInitialData\s*=\s*(\{[\s\S]+?\});\s*<\/script>/);
+        if (!match) return null;
+        const data = JSON.parse(match[1]);
+        const str = JSON.stringify(data);
+        const vidMatch = str.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+        return vidMatch ? `https://www.youtube.com/watch?v=${vidMatch[1]}` : null;
     }
 
-    function waitForItems(callback, maxWaitMs = 10000) {
+    // Fallback: read from the already-rendered history page DOM
+    function getMostRecentFromDom() {
+        const link = document.querySelector('yt-lockup-view-model a[href*="/watch?v="]');
+        return link ? 'https://www.youtube.com' + link.getAttribute('href') : null;
+    }
+
+    function waitForDomItems(callback, maxWaitMs = 10000) {
         const interval = 500;
         let elapsed = 0;
         const timer = setInterval(() => {
-            const found = document.querySelector('yt-lockup-view-model a[href*="/watch?v="]');
-            if (found) {
+            const url = getMostRecentFromDom();
+            if (url) {
                 clearInterval(timer);
-                callback();
+                callback(url);
             } else {
                 elapsed += interval;
                 if (elapsed >= maxWaitMs) {
@@ -106,22 +115,26 @@
         touch.appendChild(fill);
         btn.appendChild(touch);
 
-        btn.addEventListener('click', () => {
-            if (!window.location.pathname.startsWith('/feed/history')) {
-                sessionStorage.setItem('yt-history-auto-redirect', '1');
-                window.location.href = '/feed/history';
+        btn.addEventListener('click', async () => {
+            // Already on history page — read from DOM directly
+            if (window.location.pathname.startsWith('/feed/history')) {
+                const url = getMostRecentFromDom();
+                if (url) { window.location.href = url; return; }
+                waitForDomItems(url => { window.location.href = url; });
                 return;
             }
-            const item = getMostRecentNonShort();
-            if (item && item.watchUrl) {
-                window.location.href = item.watchUrl;
-            } else {
-                waitForItems(() => {
-                    const it = getMostRecentNonShort();
-                    if (it && it.watchUrl) window.location.href = it.watchUrl;
-                    else alert('[History] Could not find a non-Short video in your history.');
-                });
+
+            // Fast path: fetch history in background, navigate straight to video
+            try {
+                const url = await fetchMostRecentVideo();
+                if (url) { window.location.href = url; return; }
+            } catch (e) {
+                console.warn('[History] Background fetch failed, falling back:', e);
             }
+
+            // Fallback: navigate to history page and redirect from there
+            sessionStorage.setItem('yt-history-auto-redirect', '1');
+            window.location.href = '/feed/history';
         });
 
         wrapper.appendChild(btn);
@@ -134,27 +147,21 @@
         if (document.getElementById('yt-history-shortcut-button')) return;
 
         const voiceBtn = document.querySelector('div#voice-search-button');
-        if (!voiceBtn) {
-            console.log('[History] voice button not found, skipping inject');
-            return;
-        }
+        if (!voiceBtn) return;
 
         voiceBtn.insertAdjacentElement('afterend', createHistoryButton());
-        console.log('[History] button injected:', document.getElementById('yt-history-shortcut-button'));
     }
 
     function waitForMasthead() {
         const interval = 300;
         const timer = setInterval(() => {
             const voiceBtn = document.querySelector('div#voice-search-button');
-            console.log('[History] polling for masthead, found:', !!voiceBtn);
             if (voiceBtn) {
                 clearInterval(timer);
                 injectButton();
 
                 new MutationObserver(() => {
                     if (!document.getElementById('yt-history-shortcut-button')) {
-                        console.log('[History] button missing, re-injecting');
                         injectButton();
                     }
                 }).observe(document.querySelector('div#center') ?? document.body, {
@@ -165,29 +172,20 @@
         }, interval);
     }
 
-    // ─── Auto-redirect on history page ─────────────────────────────────────────
+    // ─── Fallback auto-redirect (if fetch failed and we landed on history) ──────
 
     function maybeAutoRedirect() {
         if (!window.location.pathname.startsWith('/feed/history')) return;
         if (!sessionStorage.getItem('yt-history-auto-redirect')) return;
         sessionStorage.removeItem('yt-history-auto-redirect');
 
-        const item = getMostRecentNonShort();
-        if (item && item.watchUrl) {
-            window.location.href = item.watchUrl;
-        } else {
-            waitForItems(() => {
-                const it = getMostRecentNonShort();
-                if (it && it.watchUrl) window.location.href = it.watchUrl;
-                else console.warn('[History] Could not find a non-Short video in your history.');
-            });
-        }
+        const url = getMostRecentFromDom();
+        if (url) { window.location.href = url; return; }
+        waitForDomItems(url => { window.location.href = url; });
     }
 
     waitForMasthead();
     maybeAutoRedirect();
-
-    // YouTube SPA: re-check on every client-side navigation
     document.addEventListener('yt-navigate-finish', maybeAutoRedirect);
 
 })();
