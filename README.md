@@ -1,12 +1,14 @@
 # ⏮ YouTube History Shortcut — YouTube Last Video Button
 
-A tiny Chrome extension that adds a single button to the YouTube toolbar. Click it and you're instantly taken to the last video you watched — no digging through history, no extra clicks.
+![banner.png](banner.png)
 
-![screenshot.png](screenshot.png)
+A tiny Chrome extension that adds a single button to the YouTube toolbar. Click it and you're instantly taken to the last video you watched — no digging through history, no extra clicks.
 
 ## How it works
 
 A clock icon sits next to the microphone button in the YouTube header. Click it from anywhere on YouTube and you'll land directly on your most recently watched video.
+
+![screenshot.png](screenshot.png)
 
 ## Install
 
